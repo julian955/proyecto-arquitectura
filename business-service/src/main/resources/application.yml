@@ -1,0 +1,44 @@
+server:
+  port: 8082
+spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  application:
+    name: business-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/uch}
+    username: ${DB_USER:uch}
+    password: ${DB_PASSWORD:uch}
+    hikari:
+      connection-timeout: 1000
+      validation-timeout: 500
+      data-source-properties:
+        connectTimeout: 2
+        socketTimeout: 3
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+          timeout: 2s
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: 1.0
+logging:
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+  include-application-name: false

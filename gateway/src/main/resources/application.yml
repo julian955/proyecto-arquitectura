@@ -1,0 +1,48 @@
+server:
+  port: 8080
+spring:
+  reactor:
+    context-propagation: auto
+  application:
+    name: uch-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth
+              uri: ${AUTH_URL:http://localhost:8081}
+              predicates:
+                - Path=/auth/**
+              filters:
+                - StripPrefix=1
+            - id: ai
+              uri: ${AI_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/ai/**
+              filters:
+                - StripPrefix=2
+            - id: business
+              uri: ${BUSINESS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/**
+              filters:
+                - StripPrefix=1
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+          timeout: 2s
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: 1.0
+logging:
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+  include-application-name: false

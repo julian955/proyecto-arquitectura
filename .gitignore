@@ -1,0 +1,11 @@
+**/target/
+.idea/
+.vscode/
+.env
+*.iml
+**/node_modules/
+**/dist/
+.m2/
+**/.env
+**/.env.*
+!**/.env.example

@@ -1,0 +1,54 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: ai-service
+ai:
+  provider: ${AI_PROVIDER:gemini}
+  api-key: ${GEMINI_API_KEY:}
+  model: ${AI_MODEL:gemini-3.5-flash-lite}
+  provider-url: ${AI_PROVIDER_URL:https://generativelanguage.googleapis.com/v1beta}
+  business-url: ${BUSINESS_URL:http://localhost:8082}
+  timeout-seconds: ${AI_TIMEOUT_SECONDS:15}
+  business-timeout-seconds: ${AI_BUSINESS_TIMEOUT_SECONDS:5}
+  max-message-chars: ${AI_MAX_MESSAGE_CHARS:1000}
+  max-history-messages: ${AI_MAX_HISTORY_MESSAGES:6}
+  max-context-chars: ${AI_MAX_CONTEXT_CHARS:6000}
+  max-input-tokens: ${AI_MAX_INPUT_TOKENS:24000}
+  max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:800}
+  max-tool-calls: ${AI_MAX_TOOL_CALLS:3}
+  requests-per-minute: ${AI_REQUESTS_PER_MINUTE:10}
+  requests-per-ip: ${AI_REQUESTS_PER_IP:120}
+  global-requests-per-day: ${AI_GLOBAL_REQUESTS_PER_DAY:200}
+  max-concurrent: ${AI_MAX_CONCURRENT:4}
+  circuit-window: ${AI_CIRCUIT_WINDOW:4}
+  circuit-minimum-calls: ${AI_CIRCUIT_MINIMUM_CALLS:2}
+  circuit-failure-percent: ${AI_CIRCUIT_FAILURE_PERCENT:50}
+  circuit-open-seconds: ${AI_CIRCUIT_OPEN_SECONDS:20}
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+          timeout: 2s
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+  tracing:
+    sampling:
+      probability: 1.0
+logging:
+  level:
+    org.springframework.web: INFO
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+  include-application-name: false

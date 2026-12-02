@@ -1,0 +1,154 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "wal_keep_size=256MB", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    environment:
+      POSTGRES_DB: uch
+      POSTGRES_USER: uch
+      POSTGRES_PASSWORD: uch
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uch -d uch"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+
+  postgres-replica:
+    image: postgres:17-alpine
+    user: postgres
+    entrypoint: ["sh", "/scripts/start-replica.sh"]
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      PGPASSWORD: uch
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_replica:/var/lib/postgresql/data
+      - ./postgres/start-replica.sh:/scripts/start-replica.sh:ro
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U uch -d uch -tAc 'SELECT pg_is_in_recovery()' | grep -qx t"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mongo:
+    image: mongo:8
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - mongodata:/data/db
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.68.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+
+  auth-service:
+    build: ./auth-service
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/uch_auth
+      OTEL_SERVICE_NAME: auth-service
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      JWT_SECRET: ${JWT_SECRET:-change-me-this-secret-must-be-at-least-32-bytes-long}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    depends_on:
+      mongo:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+
+  business-service:
+    build: ./business-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/uch
+      DB_USER: uch
+      DB_PASSWORD: uch
+      DB_REPLICA_URL: jdbc:postgresql://postgres-replica:5432/uch
+      JWT_SECRET: ${JWT_SECRET:-change-me-this-secret-must-be-at-least-32-bytes-long}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gemini-3.5-flash-lite}
+      AI_PROVIDER_URL: ${AI_PROVIDER_URL:-https://generativelanguage.googleapis.com/v1beta}
+      BUSINESS_URL: http://business-service:8082
+      JWT_SECRET: ${JWT_SECRET:-change-me-this-secret-must-be-at-least-32-bytes-long}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-15}
+      AI_BUSINESS_TIMEOUT_SECONDS: ${AI_BUSINESS_TIMEOUT_SECONDS:-5}
+      AI_MAX_MESSAGE_CHARS: ${AI_MAX_MESSAGE_CHARS:-1000}
+      AI_MAX_HISTORY_MESSAGES: ${AI_MAX_HISTORY_MESSAGES:-6}
+      AI_MAX_CONTEXT_CHARS: ${AI_MAX_CONTEXT_CHARS:-6000}
+      AI_MAX_INPUT_TOKENS: ${AI_MAX_INPUT_TOKENS:-24000}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-800}
+      AI_MAX_TOOL_CALLS: ${AI_MAX_TOOL_CALLS:-3}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-10}
+      AI_REQUESTS_PER_IP: ${AI_REQUESTS_PER_IP:-120}
+      AI_GLOBAL_REQUESTS_PER_DAY: ${AI_GLOBAL_REQUESTS_PER_DAY:-200}
+      AI_MAX_CONCURRENT: ${AI_MAX_CONCURRENT:-4}
+      AI_CIRCUIT_WINDOW: ${AI_CIRCUIT_WINDOW:-4}
+      AI_CIRCUIT_MINIMUM_CALLS: ${AI_CIRCUIT_MINIMUM_CALLS:-2}
+      AI_CIRCUIT_FAILURE_PERCENT: ${AI_CIRCUIT_FAILURE_PERCENT:-50}
+      AI_CIRCUIT_OPEN_SECONDS: ${AI_CIRCUIT_OPEN_SECONDS:-20}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    depends_on:
+      - business-service
+
+  gateway:
+    build: ./gateway
+    environment:
+      AUTH_URL: http://auth-service:8081
+      AI_URL: http://ai-service:8083
+      BUSINESS_URL: http://business-service:8082
+      JWT_SECRET: ${JWT_SECRET:-change-me-this-secret-must-be-at-least-32-bytes-long}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - business-service
+      - jaeger
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+
+volumes:
+  pgdata:
+  pgdata_replica:
+  mongodata:
