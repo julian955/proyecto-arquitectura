@@ -9,5 +9,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 USER 10001
-HEALTHCHECK --interval=15s --timeout=3s --start-period=40s --retries=3 CMD curl -fsS http://localhost:8083/actuator/health || exit 1
+HEALTHCHECK --interval=15s --timeout=3s --start-period=40s --retries=3 CMD curl -fsS http://localhost:${PORT:-8083}/actuator/health || exit 1
 ENTRYPOINT ["java","-jar","/app/app.jar"]

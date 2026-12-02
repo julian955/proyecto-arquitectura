@@ -50,6 +50,19 @@ test('registration, inactive login, admin activation and client authorization', 
   await assert.rejects(createAuth(users, secret).register('client@test.local', 'password'), { status: 503 });
 });
 
+test('cloud bootstrap uses configured credentials and never overwrites an existing admin', async () => {
+  const { users, records } = fixture();
+  const configured = createAuth(users, secret, undefined, { adminEmail: 'owner@example.com', adminPassword: 'strong-demo-password-123' });
+  await configured.seed();
+  assert.equal(records.length, 1);
+  assert.equal(records[0].email, 'owner@example.com');
+  assert.equal(records[0].role, 'ADMIN');
+  assert.equal(jwt.verify((await configured.login('owner@example.com', 'strong-demo-password-123')).token, Buffer.from(secret)).role, 'ADMIN');
+  const originalHash = records[0].passwordHash;
+  await createAuth(users, secret, undefined, { adminEmail: 'owner@example.com', adminPassword: 'different-password-123' }).seed();
+  assert.equal(records.length, 1); assert.equal(records[0].passwordHash, originalHash);
+});
+
 test('breaker opens after two failures, rejects calls and recovers with one probe', async () => {
   let time = 0;
   const breaker = new CircuitBreaker({ now: () => time });

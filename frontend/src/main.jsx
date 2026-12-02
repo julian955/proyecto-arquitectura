@@ -7,10 +7,11 @@ import { api } from './api.js';
 import { sessionRole } from './session-role.js';
 
 const money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+const demoMode = import.meta.env.VITE_DEMO_MODE !== 'false';
 
 function Login({ onLogin }) {
-  const [email, setEmail] = useState('admin@uch.local');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState(demoMode ? 'admin@uch.local' : '');
+  const [password, setPassword] = useState(demoMode ? 'admin123' : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,20 +36,20 @@ function Login({ onLogin }) {
     <main className="login-shell">
       <section className="login-card">
         <div className="brand-mark">UCH</div>
-        <p className="eyebrow">Arquitectura de Sistemas · TP3</p>
-        <h1>Demo SOA</h1>
-        <p className="muted">Frontend → API Gateway → servicios → persistencia</p>
+        <p className="eyebrow">{demoMode ? 'Arquitectura de Sistemas · TP3' : 'Iniciá sesión'}</p>
+        <h1>{demoMode ? 'Demo SOA' : 'UCH-Store'}</h1>
+        <p className="muted">{demoMode ? 'Frontend → API Gateway → servicios → persistencia' : 'Tu catálogo y tus compras en un solo lugar.'}</p>
         <form onSubmit={submit}>
           <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required /></label>
           <label>Contraseña<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required /></label>
           {error && <div className="alert error">{error}</div>}
           <button className="primary full" disabled={loading}>{loading ? 'Ingresando…' : 'Ingresar'}</button>
         </form>
-        <div className="demo-box">
+        {demoMode && <div className="demo-box">
           <strong>Usuario demo</strong>
           <span>admin@uch.local</span>
           <span>admin123</span>
-        </div>
+        </div>}
       </section>
     </main>
   );
@@ -205,11 +206,11 @@ function App() {
       {inventoryRoute ? (admin ? <InventoryPage token={token} onUnauthorized={logout} /> : <main className="content"><h1>Acceso restringido</h1><p>Necesitás una cuenta de administrador para gestionar los artículos y el stock.</p><a className="jaeger-link" href="/">Volver a la tienda</a></main>) : <main className="content">
         <section className="hero">
           <div>
-            <p className="eyebrow">Implementación local con Docker</p>
+            <p className="eyebrow">{demoMode ? 'Implementación local con Docker' : 'Tienda online'}</p>
             <h1>Catálogo y creación de pedidos</h1>
-            <p>Esta pantalla consume únicamente el API Gateway. La compra atraviesa Business Service, Idempotency Component, Circuit Breaker y PostgreSQL.</p>
+            <p>{demoMode ? 'Esta pantalla consume únicamente el API Gateway. La compra atraviesa Business Service, Idempotency Component, Circuit Breaker y PostgreSQL.' : 'Elegí los productos del catálogo y confirmá tu pedido. Podés consultar precios y disponibilidad con el asistente.'}</p>
           </div>
-          <a className="jaeger-link" href="http://localhost:16686" target="_blank" rel="noreferrer">Abrir Jaeger ↗</a>
+          {demoMode && <a className="jaeger-link" href="http://localhost:16686" target="_blank" rel="noreferrer">Abrir Jaeger ↗</a>}
         </section>
 
         {notice && <div className={`alert ${notice.type}`}>{notice.text}</div>}
@@ -239,7 +240,7 @@ function App() {
           </aside>
         </section>
 
-        <section className="technical-grid">
+        {demoMode && <section className="technical-grid">
           <article className="technical-card">
             <p className="eyebrow">Trazabilidad</p><h3>Último Trace ID</h3>
             <code className="trace-code">{lastTrace || 'Se mostrará después de una petición.'}</code>
@@ -254,7 +255,7 @@ function App() {
             <p className="eyebrow">Circuit Breaker</p><h3>Prueba de falla</h3>
             <p className="muted small">En otra terminal: <code>docker compose stop postgres</code>. El catálogo seguirá disponible en modo solo lectura y las compras quedarán deshabilitadas.</p>
           </article>
-        </section>
+        </section>}
 
         {lastOrder && <section className="result-card">
           <div><p className="eyebrow">Pedido confirmado</p><h2>#{lastOrder.orderId}</h2></div>

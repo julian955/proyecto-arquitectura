@@ -15,6 +15,8 @@ Implementación de la arquitectura SOA del TP3 revisado: autenticación en Node.
 
 ## Requisitos
 
+Para publicar una **demo gratuita en Render**, usar [la guía de despliegue](deploy/RENDER.md) y el Blueprint [`render.yaml`](render.yaml). La configuración cloud es independiente del `.env` y de Docker Compose local.
+
 - Docker Desktop / Docker Engine con Compose.
 
 No necesitás Maven ni Java instalados localmente para levantarlo: cada servicio compila dentro de Docker.
@@ -233,7 +235,7 @@ El flujo siempre hace una primera llamada real con `toolConfig.functionCallingCo
 
 Para garantizar que no se publiquen cifras inventadas, el servidor valida los IDs contra los resultados de este turno y compone el texto y las tarjetas con los valores recuperados. No se publica prosa comercial libre del modelo. Las recomendaciones se identifican como sugerencias; la ayuda se compone desde instrucciones verificadas del funcionamiento existente. Esto sacrifica redacción libre para garantizar fundamentación. Los resultados de herramientas y el historial se tratan como datos no confiables. Cada pregunta comercial hace una lectura nueva, sin caché de precios/stock. Si Business falla o responde `X-Catalog-Mode: read-only`, se rechaza la respuesta comercial en lugar de presentar datos posiblemente atrasados.
 
-**Pedidos privados deshabilitados:** `GET /pedidos/{id}` actualmente no comprueba propiedad en Business Service. No se expone ninguna herramienta para acceder a ese endpoint ni se modificó la lógica de pedidos. La consulta privada requiere una etapa posterior con autorización y pruebas en Business Service.
+**Pedidos en el asistente deshabilitados:** no se expone ninguna herramienta para acceder a pedidos privados. El endpoint REST `GET /pedidos/{id}` verifica el propietario o el rol ADMIN en Business Service, con pruebas de autorización añadidas al preparar el despliegue público. Esto no habilita automáticamente una herramienta de pedidos para la IA.
 
 Contrato de ejemplo (a través de Nginx o Gateway):
 

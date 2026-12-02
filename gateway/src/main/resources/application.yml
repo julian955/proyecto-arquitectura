@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 spring:
   reactor:
     context-propagation: auto
@@ -11,24 +11,28 @@ spring:
         webflux:
           routes:
             - id: auth
-              uri: ${AUTH_URL:http://localhost:8081}
+              uri: ${AUTH_URL:${SERVICE_SCHEME:http}://${AUTH_HOSTPORT:localhost:8081}}
               predicates:
                 - Path=/auth/**
               filters:
                 - StripPrefix=1
             - id: ai
-              uri: ${AI_URL:http://localhost:8083}
+              uri: ${AI_URL:${SERVICE_SCHEME:http}://${AI_HOSTPORT:localhost:8083}}
               predicates:
                 - Path=/api/ai/**
               filters:
                 - StripPrefix=2
             - id: business
-              uri: ${BUSINESS_URL:http://localhost:8082}
+              uri: ${BUSINESS_URL:${SERVICE_SCHEME:http}://${BUSINESS_HOSTPORT:localhost:8082}}
               predicates:
                 - Path=/api/**
               filters:
                 - StripPrefix=1
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
   opentelemetry:
     tracing:
       export:

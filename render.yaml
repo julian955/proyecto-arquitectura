@@ -1,0 +1,202 @@
+# Demo gratuita: todos los servicios HTTP usan plan free y se conectan por HTTPS público.
+# MongoDB se configura con una URI de Atlas; Render Postgres free vence a los 30 días.
+services:
+  - type: web
+    name: uch-store-auth
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./auth-service/Dockerfile
+    dockerContext: ./auth-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: NODE_ENV
+        value: production
+      - key: PUBLIC_HOST
+        fromService:
+          name: uch-store-auth
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OTEL_SDK_DISABLED
+        value: "true"
+
+  - type: web
+    name: uch-store-business
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./business-service/Dockerfile
+    dockerContext: ./business-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: PUBLIC_HOST
+        fromService:
+          name: uch-store-business
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: JWT_SECRET
+        fromService:
+          name: uch-store-auth
+          type: web
+          envVarKey: JWT_SECRET
+      - key: DB_HOST
+        fromDatabase:
+          name: uch-store-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: uch-store-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: uch-store-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: uch-store-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: uch-store-db
+          property: password
+      - key: DB_SSLMODE
+        value: require
+      - key: DB_REPLICA_ENABLED
+        value: "false"
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError
+      - fromGroup: uch-store-java-demo
+
+  - type: web
+    name: uch-store-ai
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: PUBLIC_HOST
+        fromService:
+          name: uch-store-ai
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: JWT_SECRET
+        fromService:
+          name: uch-store-auth
+          type: web
+          envVarKey: JWT_SECRET
+      - key: SERVICE_SCHEME
+        value: https
+      - key: BUSINESS_HOSTPORT
+        fromService:
+          name: uch-store-business
+          type: web
+          envVarKey: PUBLIC_HOST
+      - key: AI_PROVIDER
+        value: gemini
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AI_MAX_CONCURRENT
+        value: "2"
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xms32m -Xmx192m -XX:MaxMetaspaceSize=96m -XX:+ExitOnOutOfMemoryError
+      - fromGroup: uch-store-java-demo
+
+  - type: web
+    name: uch-store-gateway
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./gateway/Dockerfile
+    dockerContext: ./gateway
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: PUBLIC_HOST
+        fromService:
+          name: uch-store-gateway
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: JWT_SECRET
+        fromService:
+          name: uch-store-auth
+          type: web
+          envVarKey: JWT_SECRET
+      - key: SERVICE_SCHEME
+        value: https
+      - key: AUTH_HOSTPORT
+        fromService:
+          name: uch-store-auth
+          type: web
+          envVarKey: PUBLIC_HOST
+      - key: BUSINESS_HOSTPORT
+        fromService:
+          name: uch-store-business
+          type: web
+          envVarKey: PUBLIC_HOST
+      - key: AI_HOSTPORT
+        fromService:
+          name: uch-store-ai
+          type: web
+          envVarKey: PUBLIC_HOST
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xms32m -Xmx192m -XX:MaxMetaspaceSize=96m -XX:+ExitOnOutOfMemoryError
+      - fromGroup: uch-store-java-demo
+
+  - type: web
+    name: uch-store
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: VITE_DEMO_MODE
+        value: "false"
+      - key: GATEWAY_SCHEME
+        value: https
+      - key: GATEWAY_UPSTREAM
+        fromService:
+          name: uch-store-gateway
+          type: web
+          envVarKey: PUBLIC_HOST
+
+databases:
+  - name: uch-store-db
+    plan: free
+    region: oregon
+    databaseName: uch
+    user: uch
+    postgresMajorVersion: "17"
+    ipAllowList: []
+
+envVarGroups:
+  - name: uch-store-java-demo
+    envVars:
+      - key: MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED
+        value: "false"
+      - key: MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED
+        value: "false"
+      - key: MANAGEMENT_OPENTELEMETRY_LOGGING_EXPORT_OTLP_ENABLED
+        value: "false"

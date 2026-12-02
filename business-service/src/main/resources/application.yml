@@ -1,5 +1,5 @@
 server:
-  port: 8082
+  port: ${PORT:8082}
 spring:
   jackson:
     deserialization:
@@ -7,7 +7,7 @@ spring:
   application:
     name: business-service
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/uch}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:uch}?sslmode=${DB_SSLMODE:prefer}}
     username: ${DB_USER:uch}
     password: ${DB_PASSWORD:uch}
     hikari:
@@ -25,6 +25,10 @@ spring:
     init:
       mode: always
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
   opentelemetry:
     tracing:
       export:

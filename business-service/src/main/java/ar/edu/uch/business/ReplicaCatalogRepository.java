@@ -11,13 +11,16 @@ import java.util.Properties;
 @Repository
 public class ReplicaCatalogRepository {
     private final String url;
+    private final boolean enabled;
     private final Properties properties = new Properties();
 
     public ReplicaCatalogRepository(
             @Value("${DB_REPLICA_URL:jdbc:postgresql://localhost:5433/uch}") String url,
             @Value("${DB_USER:uch}") String user,
-            @Value("${DB_PASSWORD:uch}") String password) {
+            @Value("${DB_PASSWORD:uch}") String password,
+            @Value("${DB_REPLICA_ENABLED:true}") boolean enabled) {
         this.url = url;
+        this.enabled = enabled;
         properties.setProperty("user", user);
         properties.setProperty("password", password);
         properties.setProperty("connectTimeout", "2");
@@ -26,6 +29,7 @@ public class ReplicaCatalogRepository {
     }
 
     public List<Product> findAll() throws SQLException {
+        if (!enabled) throw new SQLException("Catalog replica disabled for this deployment");
         // Separate connection: never enlist the replica in a primary JPA transaction.
         try (var connection = DriverManager.getConnection(url, properties)) {
             connection.setReadOnly(true);

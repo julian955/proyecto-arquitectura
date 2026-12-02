@@ -35,7 +35,12 @@ public class BusinessController {
  public OrderResponse createOrder(@RequestHeader("Idempotency-Key") String key,@RequestBody CreateOrderRequest body,HttpServletRequest req){
    return facade.create((String)req.getAttribute("userId"),key,body);
  }
- @GetMapping("/pedidos/{id}") public OrderResponse get(@PathVariable UUID id){return facade.get(id);}
+ @GetMapping("/pedidos/{id}") public OrderResponse get(@PathVariable UUID id,HttpServletRequest req){
+   var order=facade.get(id);
+   if(!"ADMIN".equals(req.getAttribute("role")) && !Objects.equals(order.userId(),req.getAttribute("userId")))
+     throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+   return order;
+ }
 
  private void requireAdmin(HttpServletRequest req){if(!"ADMIN".equals(req.getAttribute("role"))) throw new ResponseStatusException(HttpStatus.FORBIDDEN);}
  private void validateProduct(ProductRequest r,boolean create){

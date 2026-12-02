@@ -1,5 +1,5 @@
 server:
-  port: 8083
+  port: ${PORT:8083}
 spring:
   application:
     name: ai-service
@@ -8,7 +8,7 @@ ai:
   api-key: ${GEMINI_API_KEY:}
   model: ${AI_MODEL:gemini-3.5-flash-lite}
   provider-url: ${AI_PROVIDER_URL:https://generativelanguage.googleapis.com/v1beta}
-  business-url: ${BUSINESS_URL:http://localhost:8082}
+  business-url: ${BUSINESS_URL:${SERVICE_SCHEME:http}://${BUSINESS_HOSTPORT:localhost:8082}}
   timeout-seconds: ${AI_TIMEOUT_SECONDS:15}
   business-timeout-seconds: ${AI_BUSINESS_TIMEOUT_SECONDS:5}
   max-message-chars: ${AI_MAX_MESSAGE_CHARS:1000}

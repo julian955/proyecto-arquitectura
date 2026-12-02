@@ -49,14 +49,14 @@ class CircuitBreaker {
   }
 }
 
-function createAuth(users, secret, breaker = new CircuitBreaker()) {
+function createAuth(users, secret, breaker = new CircuitBreaker(), { adminEmail = 'admin@uch.local', adminPassword = 'admin123' } = {}) {
   const key = Buffer.from(secret, 'utf8');
   if (key.length < 32) throw new Error('JWT_SECRET must contain at least 32 bytes');
   const algorithm = key.length >= 64 ? 'HS512' : key.length >= 48 ? 'HS384' : 'HS256';
   return {
     async seed() {
-      if (!await users.findOne({ email: 'admin@uch.local' })) {
-        await users.insertOne({ email: 'admin@uch.local', passwordHash: await bcrypt.hash('admin123', 10), role: 'ADMIN', status: 'ACTIVE' });
+      if (!await users.findOne({ email: adminEmail })) {
+        await users.insertOne({ email: adminEmail, passwordHash: await bcrypt.hash(adminPassword, 10), role: 'ADMIN', status: 'ACTIVE' });
       }
     },
     register(email, password) {
