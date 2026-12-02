@@ -14,11 +14,6 @@ services:
         value: "10000"
       - key: NODE_ENV
         value: production
-      - key: PUBLIC_HOST
-        fromService:
-          name: uch-store-auth
-          type: web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
       - key: JWT_SECRET
         generateValue: true
       - key: MONGODB_URI
@@ -41,11 +36,6 @@ services:
     envVars:
       - key: PORT
         value: "10000"
-      - key: PUBLIC_HOST
-        fromService:
-          name: uch-store-business
-          type: web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
       - key: JWT_SECRET
         fromService:
           name: uch-store-auth
@@ -90,11 +80,6 @@ services:
     envVars:
       - key: PORT
         value: "10000"
-      - key: PUBLIC_HOST
-        fromService:
-          name: uch-store-ai
-          type: web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
       - key: JWT_SECRET
         fromService:
           name: uch-store-auth
@@ -103,10 +88,7 @@ services:
       - key: SERVICE_SCHEME
         value: https
       - key: BUSINESS_HOSTPORT
-        fromService:
-          name: uch-store-business
-          type: web
-          envVarKey: PUBLIC_HOST
+        sync: false
       - key: AI_PROVIDER
         value: gemini
       - key: AI_MODEL
@@ -130,11 +112,6 @@ services:
     envVars:
       - key: PORT
         value: "10000"
-      - key: PUBLIC_HOST
-        fromService:
-          name: uch-store-gateway
-          type: web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
       - key: JWT_SECRET
         fromService:
           name: uch-store-auth
@@ -143,20 +120,11 @@ services:
       - key: SERVICE_SCHEME
         value: https
       - key: AUTH_HOSTPORT
-        fromService:
-          name: uch-store-auth
-          type: web
-          envVarKey: PUBLIC_HOST
+        sync: false
       - key: BUSINESS_HOSTPORT
-        fromService:
-          name: uch-store-business
-          type: web
-          envVarKey: PUBLIC_HOST
+        sync: false
       - key: AI_HOSTPORT
-        fromService:
-          name: uch-store-ai
-          type: web
-          envVarKey: PUBLIC_HOST
+        sync: false
       - key: JAVA_TOOL_OPTIONS
         value: -Xms32m -Xmx192m -XX:MaxMetaspaceSize=96m -XX:+ExitOnOutOfMemoryError
       - fromGroup: uch-store-java-demo
@@ -177,10 +145,7 @@ services:
       - key: GATEWAY_SCHEME
         value: https
       - key: GATEWAY_UPSTREAM
-        fromService:
-          name: uch-store-gateway
-          type: web
-          envVarKey: PUBLIC_HOST
+        sync: false
 
 databases:
   - name: uch-store-db

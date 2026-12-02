@@ -24,7 +24,7 @@ Después de crear el servicio `uch-store-auth` en Render, copiar **Connect → O
 
 En Render elegir **New → Blueprint**, conectar el repositorio y seleccionar `render.yaml`. Revisar que todos los planes sean **Free**, sin discos ni servicios privados. El Blueprint usa una sola región, Oregon.
 
-Completar los cuatro valores solicitados:
+Completar las credenciales solicitadas:
 
 | Servicio | Variable | Valor |
 | --- | --- | --- |
@@ -35,7 +35,23 @@ Completar los cuatro valores solicitados:
 
 Referencia sin secretos en `deploy/render.env.example`. Render no lee el `.env` de tu computadora. El login público no ofrece ni precompleta `admin123`.
 
-`JWT_SECRET` se genera una vez en Auth y se comparte con los otros servicios. No generar un secreto diferente en cada servicio. Los nombres públicos se resuelven mediante `PUBLIC_HOST`; no hace falta adivinar los sufijos que Render agrega a las URLs. Si se modifica un hostname, resincronizar el Blueprint y desplegar sus consumidores. Referencia del formato: [Blueprints de Render](https://render.com/docs/blueprint-spec).
+`JWT_SECRET` se genera una vez en Auth y se comparte con los otros servicios. No generar un secreto diferente en cada servicio. Esa referencia es válida porque el secreto se genera directamente; Render no permite referenciar una variable que a su vez sea una referencia a otra variable. Por ese motivo el Blueprint no encadena variables `PUBLIC_HOST`.
+
+También se solicitan cinco valores de conexión, que deben cargarse como **hostnames sin `https://` ni rutas**:
+
+| Servicio donde cargar | Variable | Host público que corresponde |
+| --- | --- | --- |
+| `uch-store-ai` | `BUSINESS_HOSTPORT` | Host de `uch-store-business` |
+| `uch-store-gateway` | `AUTH_HOSTPORT` | Host de `uch-store-auth` |
+| `uch-store-gateway` | `BUSINESS_HOSTPORT` | Host de `uch-store-business` |
+| `uch-store-gateway` | `AI_HOSTPORT` | Host de `uch-store-ai` |
+| `uch-store` | `GATEWAY_UPSTREAM` | Host de `uch-store-gateway` |
+
+Si todavía no existen los servicios y no conocés los dominios definitivos, cargar **`localhost:10000` en esos cinco campos solamente** para permitir la creación inicial. Es un valor temporal: la tienda aún no podrá iniciar sesión ni consultar servicios, pero los health checks pueden arrancar. No usar dominios adivinados que puedan pertenecer a otra aplicación.
+
+Una vez creados los recursos, abrir cada backend en Render y copiar su URL pública real. Quitar `https://` y cualquier `/` final. En **Environment** de los servicios consumidores, reemplazar los cinco valores temporales según la tabla y seleccionar **Save and deploy**. Por ejemplo, una URL `https://uch-store-business-abcd.onrender.com` se carga como `uch-store-business-abcd.onrender.com`. PostgreSQL y Auth deben estar listos antes de probar las conexiones. Referencia del formato: [Blueprints de Render](https://render.com/docs/blueprint-spec).
+
+Si Render sigue mostrando errores de `PUBLIC_HOST`, comprobar que el commit corregido de `render.yaml` se haya subido a la rama conectada. Al modificar un hostname más adelante, actualizar sus consumidores. Los campos `sync: false` se mantienen manualmente; no se recalculan al sincronizar el Blueprint.
 
 La cuenta ADMIN se crea solamente si no existe ese email. Cambiar `ADMIN_PASSWORD` después del primer inicio no reemplaza la contraseña de una cuenta existente. Usar una base nueva para esta demo y guardar las credenciales iniciales.
 

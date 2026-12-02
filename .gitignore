@@ -2,6 +2,7 @@
 .idea/
 .vscode/
 .env
+*.env
 *.iml
 **/node_modules/
 **/dist/
