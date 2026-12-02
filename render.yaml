@@ -159,6 +159,12 @@ databases:
 envVarGroups:
   - name: uch-store-java-demo
     envVars:
+      - key: OTEL_TRACES_EXPORTER
+        value: none
+      - key: OTEL_METRICS_EXPORTER
+        value: none
+      - key: OTEL_LOGS_EXPORTER
+        value: none
       - key: MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED
         value: "false"
       - key: MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED

@@ -106,6 +106,7 @@ Los servicios backend tienen URL pública porque Free no recibe tráfico por red
 - **Asistente sin configuración/cuota:** completar `GEMINI_API_KEY` en AI y desplegar nuevamente. No va en el frontend.
 - **Cambios de frontend no aparecen:** reconstruir el servicio; `VITE_DEMO_MODE` se aplica al compilar.
 - **404 al recargar `/admin/articulos`:** usar el servicio Docker del frontend definido por el Blueprint, que sirve las rutas React mediante Nginx.
+- **Build de AI falla con `unix:///dev/otel-grpc.sock`:** el entorno de compilación está aportando un endpoint OTLP que el exportador Java no admite. `ai-service/pom.xml` aísla las variables de telemetría heredadas en las pruebas Maven. Subir ese archivo y el `render.yaml` actualizado, sincronizar el Blueprint y volver a desplegar AI con el último commit. El grupo `uch-store-java-demo` define `OTEL_TRACES_EXPORTER=none`, `OTEL_METRICS_EXPORTER=none` y `OTEL_LOGS_EXPORTER=none` para el arranque. No cambiar `GEMINI_API_KEY` ni deshabilitar las pruebas para resolver este fallo.
 
 ## Validación local
 

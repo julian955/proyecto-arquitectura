@@ -15,5 +15,28 @@
     <dependency><groupId>io.jsonwebtoken</groupId><artifactId>jjwt-jackson</artifactId><version>${jjwt.version}</version><scope>runtime</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
-  <build><plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin></plugins></build>
+  <build><plugins>
+    <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId>
+      <configuration>
+        <!-- Tests own their telemetry settings; never inherit a CI collector/socket. -->
+        <excludedEnvironmentVariables>
+          <variable>OTEL_EXPORTER_OTLP_ENDPOINT</variable>
+          <variable>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</variable>
+          <variable>OTEL_EXPORTER_OTLP_METRICS_ENDPOINT</variable>
+          <variable>OTEL_EXPORTER_OTLP_LOGS_ENDPOINT</variable>
+          <variable>OTEL_EXPORTER_OTLP_PROTOCOL</variable>
+          <variable>OTEL_EXPORTER_OTLP_TRACES_PROTOCOL</variable>
+          <variable>OTEL_EXPORTER_OTLP_METRICS_PROTOCOL</variable>
+          <variable>OTEL_EXPORTER_OTLP_LOGS_PROTOCOL</variable>
+          <variable>OTEL_EXPORTER_OTLP_HEADERS</variable>
+          <variable>OTEL_TRACES_EXPORTER</variable>
+          <variable>OTEL_METRICS_EXPORTER</variable>
+          <variable>OTEL_LOGS_EXPORTER</variable>
+          <variable>OTEL_SDK_DISABLED</variable>
+        </excludedEnvironmentVariables>
+      </configuration>
+    </plugin>
+  </plugins></build>
 </project>
